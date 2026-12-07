@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Atelier de prompts</title>
+  <meta name="description" content="Créez, améliorez et organisez des prompts parfaits pour toutes les IA, avec votre propre clé API." />
+  <meta name="theme-color" content="#07070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Atelier" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #07070b;
+      --surface: #12121a;
+      --surface-2: #191924;
+      --line: rgba(255, 255, 255, 0.09);
+      --ink: #f4f4f8;
+      --ink-2: #a1a1b5;
+      --ink-3: #6c6c80;
+      --accent: #8b5cf6;
+      --accent-fg: #ffffff;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh; overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    button { font-family: inherit; cursor: pointer; touch-action: manipulation; border: none; background: none; color: inherit; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input, textarea, select { font-family: inherit; font-size: 16px; color: var(--ink); }
+    a { color: inherit; text-decoration: none; }
+
+    .app-wrap { max-width: 720px; margin: 0 auto; min-height: 100dvh; position: relative; }
+    .screen { padding: calc(env(safe-area-inset-top) + 20px) 16px 128px; animation: fadeUp 0.3s ease backwards; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+    .h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .h2 { font-size: 17px; font-weight: 600; margin: 0; }
+    .muted { color: var(--ink-2); font-size: 14px; }
+    .muted-xs { color: var(--ink-3); font-size: 12px; }
+    .label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.02));
+      border: 1px solid var(--line); border-radius: 22px; padding: 18px;
+      box-shadow: 0 16px 36px -20px rgba(0,0,0,0.75);
+    }
+    .field {
+      width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(0,0,0,0.38); padding: 11px 14px; outline: none; line-height: 1.5;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+    textarea.field { resize: vertical; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--accent); color: var(--accent-fg);
+      font-size: 15px; font-weight: 600; box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.045); color: var(--ink); font-size: 13.5px; font-weight: 550;
+    }
+    .btn-ai {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: 13px;
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); font-size: 13.5px; font-weight: 600;
+    }
+    .btn-danger {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: 13px;
+      border: 1px solid rgba(244,63,94,0.4); background: rgba(244,63,94,0.16); color: #fda4af; font-size: 13.5px; font-weight: 600;
+    }
+    .w-full { width: 100%; }
+
+    .segmented {
+      display: grid; gap: 4px; padding: 4px; border-radius: 16px;
+      background: rgba(0,0,0,0.4); border: 1px solid var(--line);
+    }
+    .seg-btn {
+      min-height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--ink-2);
+      display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;
+    }
+    .seg-btn.active { background: var(--accent); color: var(--accent-fg); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04); color: var(--ink-2); font-size: 13px; font-weight: 500; flex-shrink: 0;
+    }
+    .chip.active {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 65%, transparent); color: #fff;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.05); font-size: 12.5px; font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .dot.off { background: #71717a; }
+    .badge {
+      display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent);
+    }
+
+    /* Bottom nav */
+    .nav-wrap {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
+      padding: 0 12px max(env(safe-area-inset-bottom), 12px); pointer-events: none;
+    }
+    .bottom-nav {
+      pointer-events: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: rgba(14, 14, 22, 0.86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.11); border-radius: 24px; padding: 6px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.65);
+    }
+    .nav-btn {
+      min-height: 54px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      color: var(--ink-3); font-size: 11px; font-weight: 600;
+    }
+    .nav-btn.active { background: rgba(255,255,255,0.08); color: var(--accent); }
+
+    /* Floating help button */
+    .help-fab {
+      position: fixed; right: 16px; bottom: calc(max(env(safe-area-inset-bottom), 12px) + 74px); z-index: 45;
+      width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(20, 20, 30, 0.92); backdrop-filter: blur(14px); color: var(--accent);
+      display: grid; place-items: center; box-shadow: 0 12px 30px rgba(0,0,0,0.6); font-size: 20px;
+    }
+
+    /* Sheet / Modal */
+    .sheet-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto;
+      background: #14141e; border-top-left-radius: 26px; border-top-right-radius: 26px;
+      border-top: 1px solid rgba(255,255,255,0.12); padding: 14px 18px max(env(safe-area-inset-bottom), 24px);
+      animation: fadeUp 0.22s ease-out;
+    }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.2); margin: 0 auto 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 80;
+      background: #1e1e2c; border: 1px solid rgba(255,255,255,0.14); color: #fff;
+      padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+    .chat-box { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); }
+    .msg { padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; max-width: 88%; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-fg); }
+    .msg.bot { align-self: flex-start; background: #1d1d2a; border: 1px solid var(--line); color: var(--ink); }
+    .color-dot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+<div class="app-wrap" id="app"></div>
+
+<button class="help-fab" onclick="openHelpSheet()" aria-label="Assistance IA et support" title="Aide & Support">💬</button>
+
+<div class="nav-wrap">
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button class="nav-btn active" data-tab="atelier" onclick="setTab('atelier')"><span>✨</span><span>Atelier</span></button>
+    <button class="nav-btn" data-tab="bibliotheque" onclick="setTab('bibliotheque')"><span>📚</span><span>Bibliothèque</span></button>
+    <button class="nav-btn" data-tab="modeles" onclick="setTab('modeles')"><span>🧩</span><span>Modèles</span></button>
+    <button class="nav-btn" data-tab="reglages" onclick="setTab('reglages')"><span>⚙️</span><span>Réglages</span></button>
+  </nav>
+</div>
+
+<div class="sheet-bg" id="sheetBg" onclick="if(event.target===this) closeSheet()">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPPORT_EMAIL = "hicham.chentir14@gmail.com";
+const STORAGE_KEY = "atelier_prompts_static_v1";
+
+const ACCENTS = {
+  violet: { label: "Violet", hex: "#8b5cf6", fg: "#ffffff" },
+  cyan: { label: "Cyan", hex: "#22d3ee", fg: "#052029" },
+  emerald: { label: "Émeraude", hex: "#10b981", fg: "#03150e" },
+  amber: { label: "Ambre", hex: "#f59e0b", fg: "#2a1700" },
+  rose: { label: "Rose", hex: "#f43f5e", fg: "#ffffff" },
+  sky: { label: "Bleu", hex: "#3b82f6", fg: "#ffffff" }
+};
+const PROVIDERS = {
+  gemini: { label: "Gemini", placeholder: "AIza…", defaultModel: "gemini-2.5-flash-lite", models: ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"] },
+  openai: { label: "OpenAI", placeholder: "sk-…", defaultModel: "gpt-4o-mini", models: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"] },
+  openrouter: { label: "OpenRouter", placeholder: "sk-or-…", defaultModel: "openai/gpt-4o-mini", models: ["openai/gpt-4o-mini", "google/gemini-2.5-flash-lite", "anthropic/claude-3.5-haiku"] }
+};
+const CATEGORIES = ["Code", "Rédaction", "Études", "Business", "Images", "Perso"];
+const DESTINATIONS = ["Polyvalent", "ChatGPT", "Claude", "Gemini", "Midjourney"];
+const TONES = ["professionnel", "amical", "pédagogique", "créatif", "direct"];
+const FORMATS = ["texte", "liste", "tableau", "code"];
+
+const BUILTIN_MODELS = [
+  { id: "m-app", name: "Créer une application", category: "Code", desc: "Cahier des charges, stack et premiers fichiers.", body: "# Rôle\nTu es un architecte logiciel et développeur full-stack senior.\n\n# Objectif\nConcevoir et coder l'application suivante : {{sujet}}\n\n# Livrables\n1. Fonctionnalités clés du MVP.\n2. Architecture et fichiers complets.\n3. Étapes de test et déploiement." },
+  { id: "m-cours", name: "Résumer un cours", category: "Études", desc: "Synthèse structurée, notions clés et quiz.", body: "# Rôle\nTu es un professeur pédagogue.\n\n# Objectif\nRésumer ce cours pour une révision rapide : {{sujet}}\n\n# Format\n- Introduction en 2 phrases\n- Notions clés avec définitions simples\n- 5 questions de révision avec réponses." },
+  { id: "m-email", name: "E-mail professionnel", category: "Rédaction", desc: "Clair, courtois et efficace en moins de 150 mots.", body: "# Rôle\nTu es un expert en communication professionnelle.\n\n# Objectif\nRédiger un e-mail pour : {{sujet}}\n\n# Format\n- 3 idées d'objet\n- Corps de l'e-mail concis (< 150 mots) avec appel à l'action clair." },
+  { id: "m-corr", name: "Corriger un texte", category: "Rédaction", desc: "Orthographe, grammaire et style avec explications.", body: "# Rôle\nTu es un correcteur professionnel.\n\n# Objectif\nCorriger ce texte sans changer le sens : {{sujet}}\n\n# Format\n1. Texte corrigé complet.\n2. Liste courte des principales corrections." },
+  { id: "m-img", name: "Image Midjourney", category: "Images", desc: "Prompt visuel détaillé en anglais avec paramètres.", body: "Create a detailed Midjourney prompt in English for: {{sujet}}. Include subject, lighting, mood, camera angle, color palette, and end with --ar 16:9 --v 7." },
+  { id: "m-debug", name: "Déboguer du code", category: "Code", desc: "Diagnostic méthodique et correctif expliqué.", body: "# Rôle\nTu es un développeur senior expert en débogage.\n\n# Objectif\nIdentifier la cause du bug suivant et proposer un correctif propre : {{sujet}}\n\n# Format\n1. Cause probable\n2. Code corrigé\n3. Comment vérifier le correctif." }
+];
+
+function defaultState() {
+  return {
+    settings: {
+      provider: "gemini",
+      models: { gemini: "gemini-2.5-flash-lite", openai: "gpt-4o-mini", openrouter: "openai/gpt-4o-mini" },
+      keys: { gemini: "", openai: "", openrouter: "" },
+      accent: "violet"
+    },
+    user: null,
+    library: [],
+    history: [],
+    customModels: []
+  };
+}
+
+let state = loadState();
+let tab = "atelier";
+let atelierMode = "express"; // express | guided
+let expressSub = "create";   // create | improve
+let idea = "";
+let improveInput = "";
+let destination = "Polyvalent";
+let guided = { role: "", goal: "", context: "", tone: "professionnel", format: "texte", rules: "" };
+let activeTemplate = null;
+let result = null;
+let pastResult = null;
+let variants = null;
+let thinking = false;
+let busyAction = null;
+
+// Library UI
+let libTab = "saved";
+let libQuery = "";
+let libCat = "Toutes";
+
+// Help chat
+let helpTab = "chat";
+let helpMessages = [
+  { role: "bot", text: "Bonjour ! Je suis l'assistant de l'Atelier. Posez-moi une question sur l'application ou passez sur « Signaler un bug »." }
+];
+let helpLoading = false;
+
+// Auth modal state
+let authStep = "main";
+let authMode = "login";
+let authContactType = "email";
+let authDraft = { name: "", contact: "", password: "", otp: "", expectedOtp: "" };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const p = JSON.parse(raw);
+    return {
+      ...defaultState(),
+      ...p,
+      settings: {
+        ...defaultState().settings,
+        ...(p.settings || {}),
+        models: { ...defaultState().settings.models, ...(p.settings?.models || {}) },
+        keys: { ...defaultState().settings.keys, ...(p.settings?.keys || {}) }
+      }
+    };
+  } catch { return defaultState(); }
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+function applyAccent() {
+  const a = ACCENTS[state.settings.accent] || ACCENTS.violet;
+  document.documentElement.style.setProperty("--accent", a.hex);
+  document.documentElement.style.setProperty("--accent-fg", a.fg);
+}
+function esc(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+let toastT = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove("show"), 2400);
+}
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); showToast("Copié dans le presse-papiers !"); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta); showToast("Copié !");
+  }
+}
+
+/* Direct Browser AI Call (works on GitHub Pages with user's API key) */
+function isAiReady() {
+  return (state.settings.keys[state.settings.provider] || "").trim().length > 0;
+}
+async function callAiDirect(system, userText) {
+  const prov = state.settings.provider;
+  const apiKey = (state.settings.keys[prov] || "").trim();
+  const model = (state.settings.models[prov] || PROVIDERS[prov].defaultModel).trim();
+  if (!apiKey) throw new Error("Aucune clé API renseignée dans Réglages.");
+
+  if (prov === "gemini") {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: userText }] }],
+        generationConfig: { temperature: 0.7 }
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message || `Erreur Gemini (${res.status})`);
+    const txt = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+    if (!txt) throw new Error("Réponse vide de Gemini.");
+    return txt;
+  }
+
+  const endpoint = prov === "openai"
+    ? "https://api.openai.com/v1/chat/completions"
+    : "https://openrouter.ai/api/v1/chat/completions";
+  const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` };
+  if (prov === "openrouter") {
+    headers["HTTP-Referer"] = location.origin;
+    headers["X-Title"] = "Atelier de prompts";
+  }
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "system", content: system }, { role: "user", content: userText }]
+    })
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error?.message || `Erreur fournisseur (${res.status})`);
+  const txt = data?.choices?.[0]?.message?.content?.trim();
+  if (!txt) throw new Error("Réponse vide du modèle.");
+  return txt;
+}
+
+/* Offline structured builder */
+function makeTitle(t) {
+  const c = (t || "").trim().replace(/\s+/g, " ");
+  if (!c) return "Nouveau prompt";
+  return (c.length > 56 ? c.slice(0, 53) + "…" : c);
+}
+function inferCat(t) {
+  const s = (t || "").toLowerCase();
+  if (/code|appli|site|bug|script|api|python|react/.test(s)) return "Code";
+  if (/image|photo|midjourney|logo|dessin/.test(s)) return "Images";
+  if (/cours|révis|examen|quiz|étud/.test(s)) return "Études";
+  if (/client|vente|marketing|business|startup/.test(s)) return "Business";
+  if (/mail|article|texte|rédig|corrig/.test(s)) return "Rédaction";
+  return "Perso";
+}
+function buildOfflinePrompt(text) {
+  if (activeTemplate) {
+    return activeTemplate.body.replace(/\{\{\s*sujet\s*\}\}/gi, text);
+  }
+  if (destination === "Midjourney") {
+    return `${text}, highly detailed, cinematic lighting, sharp focus --ar 16:9 --v 7`;
+  }
+  const role = guided.role.trim() || "un expert rigoureux et pédagogue dans ce domaine";
+  const goal = guided.goal.trim() || text;
+  const ctx = guided.context.trim() || "Si une information importante manque, pose-moi 2 questions courtes avant de répondre.";
+  const rules = guided.rules.trim() || "Réponds en français, de manière structurée et sans inventer de faits.";
+  return `# Rôle\nTu es ${role}.\n\n# Objectif\n${goal}\n\n# Contexte\n${ctx}\n\n# Ton et format\n- Ton : ${guided.tone}\n- Format : ${guided.format}\n- Destination : ${destination}\n\n# Règles à respecter\n${rules}`;
+}
+
+/* Generation & Actions */
+async function generatePrompt() {
+  const text = (idea.trim() || guided.goal.trim());
+  if (!text) { showToast("Décrivez d'abord votre idée !"); return; }
+  variants = null;
+
+  const pushHist = (entry) => {
+    state.history = [{ id: "h_" + Date.now(), ...entry, createdAt: Date.now() }, ...state.history].slice(0, 60);
+    saveState();
+  };
+
+  if (!isAiReady()) {
+    const prompt = buildOfflinePrompt(text);
+    const entry = { title: makeTitle(text), category: inferCat(text), prompt, origin: "hors-ligne" };
+    pastResult = null; result = entry; pushHist(entry); render();
+    return;
+  }
+
+  thinking = true; render();
+  try {
+    const sys = "Tu es un expert mondial en prompt engineering. Transforme l'idée de l'utilisateur en un prompt complet, structuré (Rôle, Objectif, Contexte, Ton, Format, Règles) et directement prêt à copier-coller. Renvoie UNIQUEMENT le texte du prompt final, sans commentaire autour.";
+    const userPrompt = `Idée : ${text}\nDestination : ${destination}\nMode : ${atelierMode}\n${atelierMode === "guided" ? `Rôle: ${guided.role}\nObjectif: ${guided.goal}\nContexte: ${guided.context}\nTon: ${guided.tone}\nFormat: ${guided.format}\nRègles: ${guided.rules}` : ""}${activeTemplate ? `\nModèle à adapter :\n${activeTemplate.body}` : ""}`;
+    const out = await callAiDirect(sys, userPrompt);
+    const entry = { title: makeTitle(text), category: inferCat(text), prompt: out, origin: "ia" };
+    pastResult = null; result = entry; pushHist(entry);
+  } catch (err) {
+    showToast(err.message + " (mode hors-ligne utilisé)");
+    const prompt = buildOfflinePrompt(text);
+    const entry = { title: makeTitle(text), category: inferCat(text), prompt, origin: "hors-ligne" };
+    pastResult = null; result = entry; pushHist(entry);
+  } finally {
+    thinking = false; render();
+  }
+}
+
+async function improveExisting() {
+  const text = improveInput.trim();
+  if (!text) { showToast("Collez un prompt à améliorer !"); return; }
+  variants = null;
+  if (!isAiReady()) {
+    const out = text + "\n\n# Rôle\nTu es [précisez l'expertise attendue].\n\n# Format attendu\n[Précisez la structure souhaitée : liste, tableau, longueur].\n\n# Règles\n- Ne pas inventer d'informations.";
+    result = { title: makeTitle(text), category: inferCat(text), prompt: out, origin: "hors-ligne" };
+    pastResult = null; render();
+    return;
+  }
+  thinking = true; render();
+  try {
+    const sys = "Tu es un expert en prompt engineering. Améliore le prompt fourni pour le rendre plus clair, structuré et efficace. Renvoie uniquement la version améliorée prête à l'emploi.";
+    const out = await callAiDirect(sys, `Destination : ${destination}\nPrompt à améliorer :\n${text}`);
+    result = { title: makeTitle(text), category: inferCat(text), prompt: out, origin: "ia" };
+    pastResult = null;
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    thinking = false; render();
+  }
+}
+
+async function transformResult(kind) {
+  if (!result) return;
+  if (!isAiReady()) { showToast("Connectez votre clé API dans Réglages pour cette action."); return; }
+  busyAction = kind; render();
+  const instr = {
+    allonger: "Rallonge ce prompt en ajoutant du contexte, des étapes et des critères de qualité.",
+    simplifier: "Simplifie ce prompt pour le rendre court, direct et percutant.",
+    anglais: "Traduis ce prompt en anglais professionnel et naturel.",
+    francais: "Traduis ce prompt en français professionnel et naturel."
+  }[kind];
+  try {
+    const out = await callAiDirect("Tu es un expert en prompt engineering. Renvoie uniquement le prompt modifié.", `${instr}\n\nPrompt :\n${result.prompt}`);
+    pastResult = { ...result };
+    result = { ...result, prompt: out, origin: "ia" };
+    showToast("Prompt mis à jour !");
+  } catch (err) { showToast(err.message); }
+  finally { busyAction = null; render(); }
+}
+
+async function makeVariants() {
+  if (!result) return;
+  if (!isAiReady()) { showToast("Connectez votre clé API dans Réglages pour générer des variantes."); return; }
+  busyAction = "variantes"; render();
+  try {
+    const sys = 'Propose 3 variantes du prompt au format JSON strict : {"variants":[{"label":"Court et direct","prompt":"..."},{"label":"Détaillé","prompt":"..."},{"label":"Expert","prompt":"..."}]}';
+    const raw = await callAiDirect(sys, result.prompt);
+    const cleaned = raw.replace(/```(?:json)?/gi, "").trim();
+    const s = cleaned.indexOf("{"), e = cleaned.lastIndexOf("}");
+    const parsed = JSON.parse(cleaned.slice(s, e + 1));
+    variants = parsed.variants || [];
+  } catch (err) { showToast("Impossible de générer les variantes : " + err.message); }
+  finally { busyAction = null; render(); }
+}
+
+function saveResultToLibrary(customTitle, customPrompt, customCat) {
+  const item = {
+    id: "p_" + Date.now(),
+    title: (customTitle || result?.title || "Mon prompt").trim(),
+    content: (customPrompt || result?.prompt || "").trim(),
+    category: customCat || result?.category || "Perso",
+    favorite: false,
+    updatedAt: Date.now()
+  };
+  if (!item.content) return;
+  state.library = [item, ...state.library];
+  saveState();
+  showToast("Enregistré dans la bibliothèque !");
+  render();
+}
+
+/* Router & Render */
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  render();
+  window.scrollTo(0, 0);
+}
+
+function render() {
+  applyAccent();
+  const app = document.getElementById("app");
+  if (tab === "atelier") renderAtelier(app);
+  else if (tab === "bibliotheque") renderBibliotheque(app);
+  else if (tab === "modeles") renderModeles(app);
+  else renderReglages(app);
+}
+
+function renderAtelier(app) {
+  const ai = isAiReady();
+  const provLabel = PROVIDERS[state.settings.provider].label;
+  app.innerHTML = `<div class="screen stack" style="gap:18px">
+    <div class="row" style="align-items:flex-start">
+      <div>
+        <h1 class="h1">Atelier</h1>
+        <p class="muted" style="margin:4px 0 0">Transformez une idée brute en prompt professionnel.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="pill" onclick="setTab('reglages')">
+          <span class="dot ${ai ? '' : 'off'}"></span>
+          <span>${ai ? 'IA · ' + provLabel : 'Hors-ligne'}</span>
+        </button>
+        <button class="pill" onclick="openAuthSheet()" aria-label="Compte">
+          <span>${state.user ? '👤 ' + esc(state.user.name.slice(0,10)) : 'Connexion'}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="segmented" style="grid-template-columns:1fr 1fr">
+      <button class="seg-btn ${atelierMode==='express'?'active':''}" onclick="atelierMode='express';render()">⚡ Express</button>
+      <button class="seg-btn ${atelierMode==='guided'?'active':''}" onclick="atelierMode='guided';render()">🎛️ Guidé</button>
+    </div>
+
+    ${activeTemplate ? `<div class="card row" style="padding:12px 16px">
+      <div><div class="muted-xs">Modèle chargé</div><div style="font-weight:600">${esc(activeTemplate.name)}</div></div>
+      <button class="btn-ghost" style="min-height:36px" onclick="activeTemplate=null;render()">✕ Retirer</button>
+    </div>` : ''}
+
+    ${atelierMode === "express" ? `
+      <div class="card stack">
+        ${expressSub === "create" ? `
+          <div>
+            <label class="label">${activeTemplate ? "Sujet à appliquer au modèle" : "Votre idée"}</label>
+            <textarea class="field" rows="4" placeholder="Ex : un e-mail pour relancer un client, ou un plan de révision pour mon examen…" oninput="idea=this.value">${esc(idea)}</textarea>
+          </div>
+          <div>
+            <span class="label">Destination</span>
+            <div class="chips">${DESTINATIONS.map(d => `<button class="chip ${destination===d?'active':''}" onclick="destination='${d}';render()">${d}</button>`).join("")}</div>
+          </div>
+          <button class="btn-primary w-full" ${thinking?'disabled':''} onclick="generatePrompt()">✨ ${thinking ? 'L’IA rédige…' : 'Générer le prompt parfait'}</button>
+          <button class="muted" style="text-align:center;padding:6px" onclick="expressSub='improve';render()">J'ai déjà un prompt : l'améliorer →</button>
+        ` : `
+          <div>
+            <label class="label">Collez votre prompt existant</label>
+            <textarea class="field mono" rows="6" placeholder="Collez ici le prompt à analyser et améliorer…" oninput="improveInput=this.value">${esc(improveInput)}</textarea>
+          </div>
+          <button class="btn-primary w-full" ${thinking?'disabled':''} onclick="improveExisting()">✨ ${thinking ? 'Analyse en cours…' : 'Analyser et améliorer'}</button>
+          <button class="muted" style="text-align:center;padding:6px" onclick="expressSub='create';render()">← Créer à partir d'une idée</button>
+        `}
+      </div>
+    ` : `
+      <div class="card stack">
+        <div><label class="label">Sujet ou idée</label><textarea class="field" rows="2" placeholder="De quoi s'agit-il ?" oninput="idea=this.value">${esc(idea)}</textarea></div>
+        <div class="grid-2">
+          <div><label class="label">Rôle de l'IA</label><input class="field" placeholder="Ex: développeur senior" value="${esc(guided.role)}" oninput="guided.role=this.value"/></div>
+          <div><label class="label">Objectif exact</label><input class="field" placeholder="Ex: créer un planning" value="${esc(guided.goal)}" oninput="guided.goal=this.value"/></div>
+        </div>
+        <div><label class="label">Contexte</label><textarea class="field" rows="2" placeholder="Public, niveau, situation…" oninput="guided.context=this.value">${esc(guided.context)}</textarea></div>
+        <div><span class="label">Ton</span><div class="chips">${TONES.map(t => `<button class="chip ${guided.tone===t?'active':''}" onclick="guided.tone='${t}';render()">${t}</button>`).join("")}</div></div>
+        <div><span class="label">Format</span><div class="chips">${FORMATS.map(f => `<button class="chip ${guided.format===f?'active':''}" onclick="guided.format='${f}';render()">${f}</button>`).join("")}</div></div>
+        <div><label class="label">Règles à respecter</label><textarea class="field" rows="2" placeholder="Ex: ne jamais inventer de chiffres" oninput="guided.rules=this.value">${esc(guided.rules)}</textarea></div>
+        <button class="btn-primary w-full" ${thinking?'disabled':''} onclick="generatePrompt()">✨ ${thinking ? 'L’IA rédige…' : 'Générer le prompt parfait'}</button>
+      </div>
+    `}
+
+    ${thinking ? `<div class="card" style="text-align:center;padding:28px"><div style="font-size:28px;animation:pulse 1.2s infinite">✨</div><div style="font-weight:600;margin-top:8px">L'IA rédige votre prompt sur mesure…</div></div>` : ''}
+
+    ${result ? `
+      <div class="card stack">
+        <div class="row">
+          <div>
+            <span class="badge">${esc(result.category)}</span>
+            <span class="muted-xs" style="margin-left:8px">${result.origin === "ia" ? "Rédigé par l'IA" : "Hors-ligne"}</span>
+          </div>
+          <button class="muted" onclick="result=null;variants=null;render()">✕</button>
+        </div>
+        <h2 class="h2">${esc(result.title)}</h2>
+        <textarea class="field mono" rows="9" oninput="result.prompt=this.value">${esc(result.prompt)}</textarea>
+        <div class="grid-2">
+          <button class="btn-primary" onclick="copyText(result.prompt)">📋 Copier</button>
+          <button class="btn-ai" onclick="saveResultToLibrary()">🔖 Enregistrer</button>
+        </div>
+        ${pastResult ? `<button class="btn-ghost w-full" onclick="result=pastResult;pastResult=null;render()">↩ Annuler la dernière modification</button>` : ''}
+        <div class="grid-2">
+          <button class="btn-ghost" ${busyAction?'disabled':''} onclick="transformResult('allonger')">${busyAction==='allonger'?'…':'➕ Rallonger'}</button>
+          <button class="btn-ghost" ${busyAction?'disabled':''} onclick="transformResult('simplifier')">${busyAction==='simplifier'?'…':'➖ Simplifier'}</button>
+          <button class="btn-ghost" ${busyAction?'disabled':''} onclick="transformResult('anglais')">${busyAction==='anglais'?'…':'🇬🇧 En anglais'}</button>
+          <button class="btn-ghost" ${busyAction?'disabled':''} onclick="makeVariants()">${busyAction==='variantes'?'…':'🔀 3 Variantes'}</button>
+        </div>
+      </div>
+    ` : ''}
+
+    ${variants && variants.length ? `
+      <div class="stack">
+        <h2 class="h2">Trois variantes</h2>
+        ${variants.map((v, i) => `<div class="card stack">
+          <div style="font-weight:600;color:var(--accent)">${esc(v.label)}</div>
+          <div class="mono" style="white-space:pre-wrap;color:var(--ink-2)">${esc(v.prompt)}</div>
+          <div class="grid-2">
+            <button class="btn-primary" onclick="copyText(variants[${i}].prompt)">📋 Copier</button>
+            <button class="btn-ghost" onclick="saveResultToLibrary(result.title + ' · ' + variants[${i}].label, variants[${i}].prompt, result.category)">🔖 Enregistrer</button>
+          </div>
+        </div>`).join("")}
+      </div>
+    ` : ''}
+  </div>`;
+}
+
+function renderBibliotheque(app) {
+  const q = libQuery.trim().toLowerCase();
+  const filtered = state.library.filter(p => {
+    if (libCat === "Favoris" && !p.favorite) return false;
+    if (libCat !== "Toutes" && libCat !== "Favoris" && p.category !== libCat) return false;
+    if (q && !(p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a,b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt - a.updatedAt);
+
+  app.innerHTML = `<div class="screen stack" style="gap:16px">
+    <div class="row">
+      <div><h1 class="h1">Bibliothèque</h1><p class="muted" style="margin:4px 0 0">${state.library.length} prompt(s) sauvegardé(s)</p></div>
+      <button class="btn-primary" style="min-height:42px;padding:0 14px" onclick="openNewPromptSheet()">＋ Nouveau</button>
+    </div>
+
+    <div class="segmented" style="grid-template-columns:1fr 1fr">
+      <button class="seg-btn ${libTab==='saved'?'active':''}" onclick="libTab='saved';render()">📚 Enregistrés</button>
+      <button class="seg-btn ${libTab==='history'?'active':''}" onclick="libTab='history';render()">🕒 Historique (${state.history.length})</button>
+    </div>
+
+    ${libTab === "saved" ? `
+      <input class="field" type="search" placeholder="🔍 Rechercher un prompt…" value="${esc(libQuery)}" oninput="libQuery=this.value;render()"/>
+      <div class="chips-scroll">
+        ${["Toutes","Favoris",...CATEGORIES].map(c => `<button class="chip ${libCat===c?'active':''}" onclick="libCat='${c}';render()">${c==='Favoris'?'★ Favoris':c}</button>`).join("")}
+      </div>
+      ${filtered.length === 0 ? `<div class="card" style="text-align:center;padding:34px 18px">
+        <div style="font-size:34px">📚</div>
+        <div style="font-weight:600;margin-top:10px">Aucun prompt trouvé</div>
+        <p class="muted" style="margin-top:6px">Créez un prompt dans l'Atelier et enregistrez-le pour le retrouver ici.</p>
+      </div>` : filtered.map(p => `<div class="card stack">
+        <div class="row">
+          <span class="badge">${esc(p.category)}</span>
+          <button style="font-size:20px" onclick="toggleFav('${p.id}')">${p.favorite ? '★' : '☆'}</button>
+        </div>
+        <div class="h2">${esc(p.title)}</div>
+        <div class="muted" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(p.content)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-primary" style="min-height:40px;flex:1" onclick="copyById('${p.id}')">📋 Copier</button>
+          <button class="btn-ghost" style="min-height:40px" onclick="loadInAtelier('${p.id}')">✨ Ouvrir</button>
+          <button class="btn-danger" style="min-height:40px" onclick="deletePrompt('${p.id}')">🗑️</button>
+        </div>
+      </div>`).join("")}
+    ` : `
+      ${state.history.length === 0 ? `<div class="card" style="text-align:center;padding:34px 18px"><div class="muted">Votre historique de créations est vide.</div></div>` : `
+        <button class="btn-ghost" onclick="state.history=[];saveState();render()">🗑️ Vider l'historique</button>
+        ${state.history.map((h, i) => `<div class="card stack">
+          <div class="row"><span class="badge">${esc(h.category)}</span><span class="muted-xs">${h.origin}</span></div>
+          <div class="h2">${esc(h.title)}</div>
+          <div class="muted" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(h.prompt)}</div>
+          <div class="grid-2">
+            <button class="btn-primary" style="min-height:40px" onclick="copyText(state.history[${i}].prompt)">📋 Copier</button>
+            <button class="btn-ghost" style="min-height:40px" onclick="saveResultToLibrary(state.history[${i}].title, state.history[${i}].prompt, state.history[${i}].category)">🔖 Enregistrer</button>
+          </div>
+        </div>`).join("")}
+      `}
+    `}
+  </div>`;
+}
+
+function toggleFav(id) {
+  const p = state.library.find(x => x.id === id);
+  if (p) { p.favorite = !p.favorite; saveState(); render(); }
+}
+function copyById(id) {
+  const p = state.library.find(x => x.id === id);
+  if (p) copyText(p.content);
+}
+function loadInAtelier(id) {
+  const p = state.library.find(x => x.id === id);
+  if (!p) return;
+  result = { title: p.title, category: p.category, prompt: p.content, origin: "hors-ligne" };
+  setTab("atelier");
+}
+function deletePrompt(id) {
+  state.library = state.library.filter(x => x.id !== id);
+  saveState(); showToast("Prompt supprimé"); render();
+}
+function openNewPromptSheet() {
+  openSheet(`
+    <h2 class="h2" style="margin-bottom:14px">Nouveau prompt</h2>
+    <div class="stack">
+      <div><label class="label">Titre</label><input id="npTitle" class="field" placeholder="Ex: Relecture d'e-mail"/></div>
+      <div><label class="label">Catégorie</label><select id="npCat" class="field">${CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join("")}</select></div>
+      <div><label class="label">Contenu</label><textarea id="npContent" class="field" rows="6" placeholder="Écrivez votre prompt…"></textarea></div>
+      <button class="btn-primary w-full" onclick="submitNewPrompt()">Enregistrer</button>
+    </div>
+  `);
+}
+function submitNewPrompt() {
+  const t = document.getElementById("npTitle").value.trim();
+  const c = document.getElementById("npContent").value.trim();
+  const cat = document.getElementById("npCat").value;
+  if (!c) { showToast("Le contenu est vide."); return; }
+  saveResultToLibrary(t || makeTitle(c), c, cat);
+  closeSheet();
+}
+
+function renderModeles(app) {
+  const all = [...BUILTIN_MODELS, ...state.customModels];
+  app.innerHTML = `<div class="screen stack" style="gap:16px">
+    <div class="row">
+      <div><h1 class="h1">Modèles</h1><p class="muted" style="margin:4px 0 0">Structures prêtes à charger dans l'Atelier.</p></div>
+      <button class="btn-ai" onclick="openNewModelSheet()">＋ Créer</button>
+    </div>
+    <div class="stack">
+      ${all.map(m => `<div class="card stack">
+        <div class="row">
+          <span class="badge">${esc(m.category)}</span>
+          ${m.custom ? `<button class="muted-xs" onclick="deleteCustomModel('${m.id}')">🗑️ Supprimer</button>` : ''}
+        </div>
+        <div class="h2">${esc(m.name)}</div>
+        <div class="muted">${esc(m.desc || "")}</div>
+        <button class="btn-primary w-full" style="min-height:42px" onclick="useTemplate('${m.id}')">✨ Utiliser dans l'Atelier</button>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+function useTemplate(id) {
+  const all = [...BUILTIN_MODELS, ...state.customModels];
+  activeTemplate = all.find(m => m.id === id) || null;
+  atelierMode = "express"; expressSub = "create";
+  setTab("atelier");
+  showToast("Modèle chargé !");
+}
+function openNewModelSheet() {
+  openSheet(`
+    <h2 class="h2" style="margin-bottom:14px">Nouveau modèle</h2>
+    <div class="stack">
+      <div><label class="label">Nom</label><input id="nmName" class="field" placeholder="Ex: Compte rendu de réunion"/></div>
+      <div><label class="label">Description</label><input id="nmDesc" class="field" placeholder="À quoi sert ce modèle ?"/></div>
+      <div><label class="label">Catégorie</label><select id="nmCat" class="field">${CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join("")}</select></div>
+      <div><label class="label">Structure (utilisez {{sujet}})</label><textarea id="nmBody" class="field mono" rows="6" placeholder="# Rôle\nTu es…\n\n# Objectif\n{{sujet}}"></textarea></div>
+      <button class="btn-primary w-full" onclick="submitNewModel()">Enregistrer le modèle</button>
+    </div>
+  `);
+}
+function submitNewModel() {
+  const name = document.getElementById("nmName").value.trim();
+  const desc = document.getElementById("nmDesc").value.trim();
+  const cat = document.getElementById("nmCat").value;
+  const body = document.getElementById("nmBody").value.trim();
+  if (!name || !body) { showToast("Nom et contenu requis."); return; }
+  state.customModels = [{ id: "cm_" + Date.now(), name, desc, category: cat, body, custom: true }, ...state.customModels];
+  saveState(); closeSheet(); showToast("Modèle créé !"); render();
+}
+function deleteCustomModel(id) {
+  state.customModels = state.customModels.filter(m => m.id !== id);
+  saveState(); render();
+}
+
+function renderReglages(app) {
+  const prov = state.settings.provider;
+  const info = PROVIDERS[prov];
+  const key = state.settings.keys[prov] || "";
+  const model = state.settings.models[prov] || info.defaultModel;
+
+  app.innerHTML = `<div class="screen stack" style="gap:18px">
+    <div><h1 class="h1">Réglages</h1><p class="muted" style="margin:4px 0 0">Compte, connexion IA, thème et support.</p></div>
+
+    <!-- Compte utilisateur -->
+    <div class="card stack">
+      <div class="row"><h2 class="h2">👤 Compte utilisateur</h2>${state.user ? `<span class="badge">${state.user.verified ? 'Vérifié' : 'Invité'}</span>` : ''}</div>
+      ${state.user ? `
+        <div>
+          <div style="font-weight:600">${esc(state.user.name)}</div>
+          <div class="muted">${esc(state.user.contact)} · via ${esc(state.user.provider)}</div>
+        </div>
+        <button class="btn-ghost w-full" onclick="state.user=null;saveState();showToast('Déconnecté');render()">Se déconnecter</button>
+      ` : `
+        <p class="muted" style="margin:0">Connectez-vous ou inscrivez-vous avec vérification par e-mail / SMS, ou avec Google, Apple, Microsoft ou GitHub.</p>
+        <button class="btn-primary w-full" onclick="openAuthSheet()">Se connecter / S'inscrire</button>
+      `}
+    </div>
+
+    <!-- Connexion IA -->
+    <div class="card stack">
+      <div class="row"><h2 class="h2">🔌 Connexion IA</h2><span class="pill"><span class="dot ${key.trim()?'':'off'}"></span>${key.trim()?'Connectée':'Non connectée'}</span></div>
+      <div class="grid-3">
+        ${Object.keys(PROVIDERS).map(k => `<button class="chip ${prov===k?'active':''}" style="border-radius:14px;height:44px" onclick="state.settings.provider='${k}';saveState();render()">${PROVIDERS[k].label}</button>`).join("")}
+      </div>
+      <div>
+        <label class="label">Clé API ${info.label}</label>
+        <input id="apiKeyInput" type="password" class="field mono" placeholder="${info.placeholder}" value="${esc(key)}" oninput="state.settings.keys['${prov}']=this.value;saveState()"/>
+      </div>
+      <div>
+        <label class="label">Modèle</label>
+        <input id="modelInput" class="field mono" value="${esc(model)}" oninput="state.settings.models['${prov}']=this.value;saveState()"/>
+        <div class="chips-scroll" style="margin-top:8px">
+          ${info.models.map(m => `<button class="chip ${model===m?'active':''}" onclick="state.settings.models['${prov}']='${m}';saveState();render()">${m}</button>`).join("")}
+        </div>
+      </div>
+      <button class="btn-primary w-full" onclick="testAiConnection()">Tester la connexion IA</button>
+    </div>
+
+    <!-- Apparence -->
+    <div class="card stack">
+      <h2 class="h2">🎨 Couleur d'accent</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        ${Object.keys(ACCENTS).map(k => {
+          const sel = state.settings.accent === k;
+          return `<button class="color-dot" style="background:${ACCENTS[k].hex};${sel?`box-shadow:0 0 0 3px var(--bg), 0 0 0 5px ${ACCENTS[k].hex}`:''}" onclick="state.settings.accent='${k}';saveState();render()">${sel?'✓':''}</button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <!-- Données -->
+    <div class="card stack">
+      <h2 class="h2">💾 Mes données</h2>
+      <div class="grid-2">
+        <button class="btn-ghost" onclick="exportJson()">⬇ Exporter (.json)</button>
+        <label class="btn-ghost" style="cursor:pointer">⬆ Importer<input type="file" accept=".json" style="display:none" onchange="importJson(this)"/></label>
+      </div>
+      <button class="btn-danger w-full" onclick="if(confirm('Tout effacer ?')){state=defaultState();saveState();render();showToast('Données effacées');}">Effacer toutes mes données</button>
+    </div>
+
+    <!-- Support & Bugs -->
+    <div class="card stack">
+      <h2 class="h2">🛠️ Aide &amp; Contact support</h2>
+      <p class="muted" style="margin:0">Un bug sur le site ou un problème ? Utilisez la bulle d'assistance IA en bas à droite ou contactez directement :</p>
+      <div class="field mono" style="min-height:auto;padding:10px 12px;word-break:break-all">${SUPPORT_EMAIL}</div>
+      <div class="grid-2">
+        <button class="btn-ghost" onclick="copyText(SUPPORT_EMAIL)">📋 Copier l'e-mail</button>
+        <a class="btn-primary" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Signalement de problème sur l'application")}">✉️ Envoyer un mail</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function testAiConnection() {
+  if (!isAiReady()) { showToast("Collez d'abord votre clé API."); return; }
+  showToast("Test de connexion en cours…");
+  try {
+    await callAiDirect("Réponds uniquement OK.", "Test");
+    showToast("Connexion IA réussie !");
+  } catch (err) {
+    showToast("Échec : " + err.message);
+  }
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify({ library: state.library, customModels: state.customModels }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "atelier-prompts-sauvegarde.json"; a.click();
+  showToast("Sauvegarde téléchargée !");
+}
+function importJson(input) {
+  const f = input.files?.[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (Array.isArray(d.library)) state.library = [...d.library, ...state.library];
+      if (Array.isArray(d.customModels)) state.customModels = [...d.customModels, ...state.customModels];
+      saveState(); showToast("Import réussi !"); render();
+    } catch { showToast("Fichier invalide."); }
+  };
+  r.readAsText(f);
+}
+
+/* AUTH MODAL */
+function openAuthSheet() {
+  authStep = "main";
+  renderAuthSheet();
+}
+function renderAuthSheet() {
+  let html = "";
+  if (authStep === "main") {
+    html = `<div class="stack" style="gap:14px">
+      <div class="row"><h2 class="h2">${authMode==='login'?'Connexion':'Créer un compte'}</h2><button class="muted" onclick="closeSheet()">✕</button></div>
+      <div class="segmented" style="grid-template-columns:1fr 1fr">
+        <button class="seg-btn ${authMode==='login'?'active':''}" onclick="authMode='login';renderAuthSheet()">Se connecter</button>
+        <button class="seg-btn ${authMode==='signup'?'active':''}" onclick="authMode='signup';renderAuthSheet()">S'inscrire</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn-ghost" onclick="oauthLogin('google','Google')">🔵 Google</button>
+        <button class="btn-ghost" onclick="oauthLogin('apple','Apple')"> Apple</button>
+        <button class="btn-ghost" onclick="oauthLogin('microsoft','Microsoft')">🪟 Microsoft</button>
+        <button class="btn-ghost" onclick="oauthLogin('github','GitHub')">🐙 GitHub</button>
+      </div>
+      <div class="muted-xs" style="text-align:center">— ou par e-mail / téléphone —</div>
+      <div class="grid-2">
+        <button class="chip ${authContactType==='email'?'active':''}" onclick="authContactType='email';renderAuthSheet()">✉️ E-mail</button>
+        <button class="chip ${authContactType==='phone'?'active':''}" onclick="authContactType='phone';renderAuthSheet()">📱 Téléphone (SMS)</button>
+      </div>
+      ${authMode === "signup" ? `<input class="field" placeholder="Prénom ou pseudo" value="${esc(authDraft.name)}" oninput="authDraft.name=this.value"/>` : ''}
+      <input class="field" type="${authContactType==='email'?'email':'tel'}" placeholder="${authContactType==='email'?'vous@exemple.com':'+33 6 12 34 56 78'}" value="${esc(authDraft.contact)}" oninput="authDraft.contact=this.value"/>
+      <input class="field" type="password" placeholder="Mot de passe (6 caractères min.)" value="${esc(authDraft.password)}" oninput="authDraft.password=this.value"/>
+      <button class="btn-primary w-full" onclick="startOtp()">Recevoir le code de vérification</button>
+      <div class="row">
+        <button class="muted-xs" onclick="authStep='forgot';renderAuthSheet()">Mot de passe oublié ?</button>
+        <button class="muted-xs" onclick="guestLogin()">Continuer en invité →</button>
+      </div>
+    </div>`;
+  } else if (authStep === "otp") {
+    html = `<div class="stack" style="gap:14px">
+      <div class="row"><h2 class="h2">Vérification (OTP)</h2><button class="muted" onclick="authStep='main';renderAuthSheet()">← Retour</button></div>
+      <div class="card" style="padding:14px">
+        <div class="muted">Code à 6 chiffres envoyé à <strong style="color:#fff">${esc(authDraft.contact)}</strong>.</div>
+        <div style="margin-top:8px;font-size:13px;color:var(--accent)">Mode démo (sans serveur SMS/mail) — Code : <strong class="mono">${authDraft.expectedOtp}</strong></div>
+      </div>
+      <input class="field mono" style="text-align:center;font-size:22px;letter-spacing:0.35em" maxlength="6" inputmode="numeric" placeholder="000000" oninput="authDraft.otp=this.value.replace(/\\D/g,'')"/>
+      <button class="btn-primary w-full" onclick="verifyOtp()">Valider le code</button>
+    </div>`;
+  } else {
+    html = `<div class="stack" style="gap:14px">
+      <div class="row"><h2 class="h2">Mot de passe oublié</h2><button class="muted" onclick="authStep='main';renderAuthSheet()">← Retour</button></div>
+      <input class="field" placeholder="Votre e-mail ou téléphone" value="${esc(authDraft.contact)}" oninput="authDraft.contact=this.value"/>
+      <button class="btn-primary w-full" onclick="showToast('Code de réinitialisation envoyé !');authStep='main';renderAuthSheet()">Envoyer le code</button>
+    </div>`;
+  }
+  openSheet(html);
+}
+function oauthLogin(provider, label) {
+  state.user = { name: "Utilisateur " + label, contact: `compte.${provider}@atelier.app`, provider, verified: true };
+  saveState(); closeSheet(); showToast("Connecté avec " + label); render();
+}
+function guestLogin() {
+  state.user = { name: "Invité", contact: "Mode local", provider: "guest", verified: false };
+  saveState(); closeSheet(); showToast("Mode invité activé"); render();
+}
+function startOtp() {
+  if (!authDraft.contact.trim()) { showToast("Entrez votre e-mail ou téléphone."); return; }
+  if (authDraft.password.length < 6) { showToast("Mot de passe : 6 caractères min."); return; }
+  authDraft.expectedOtp = String(Math.floor(100000 + Math.random() * 900000));
+  authDraft.otp = "";
+  authStep = "otp";
+  renderAuthSheet();
+}
+function verifyOtp() {
+  if (authDraft.otp !== authDraft.expectedOtp) { showToast("Code incorrect."); return; }
+  const fallback = authDraft.contact.includes("@") ? authDraft.contact.split("@")[0] : "Utilisateur";
+  state.user = { name: authDraft.name.trim() || fallback, contact: authDraft.contact.trim(), provider: authContactType, verified: true };
+  saveState(); closeSheet(); showToast("Compte vérifié et connecté !"); render();
+}
+
+/* HELP ASSISTANT & BUG REPORT */
+function openHelpSheet() { renderHelpSheet(); }
+function renderHelpSheet() {
+  openSheet(`<div class="stack" style="gap:14px">
+    <div class="row"><h2 class="h2">Aide &amp; Support</h2><button class="muted" onclick="closeSheet()">✕</button></div>
+    <div class="segmented" style="grid-template-columns:1fr 1fr">
+      <button class="seg-btn ${helpTab==='chat'?'active':''}" onclick="helpTab='chat';renderHelpSheet()">✨ Assistant IA</button>
+      <button class="seg-btn ${helpTab==='bug'?'active':''}" onclick="helpTab='bug';renderHelpSheet()">🐛 Signaler un bug</button>
+    </div>
+    ${helpTab === "chat" ? `
+      <div class="chips-scroll">
+        ${["Comment connecter l'IA ?","Mode Express vs Guidé ?","Sauvegarder mes prompts ?","J'ai un bug"].map(q => `<button class="chip" onclick="sendHelp('${q.replace(/'/g,"\\'")}')">${q}</button>`).join("")}
+      </div>
+      <div class="chat-box" id="helpChatBox">
+        ${helpMessages.map(m => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("")}
+        ${helpLoading ? `<div class="msg bot">L'assistant réfléchit…</div>` : ''}
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="helpInput" class="field" placeholder="Posez votre question…" onkeydown="if(event.key==='Enter') sendHelp()"/>
+        <button class="btn-primary" style="padding:0 16px" onclick="sendHelp()">➤</button>
+      </div>
+      <div class="muted-xs" style="text-align:center">Support direct : <strong style="color:var(--accent)">${SUPPORT_EMAIL}</strong></div>
+    ` : `
+      <div class="card stack" style="padding:14px">
+        <div class="muted-xs">Contact développeur</div>
+        <div class="mono" style="word-break:break-all;font-weight:600">${SUPPORT_EMAIL}</div>
+        <div class="grid-2">
+          <button class="btn-ghost" onclick="copyText(SUPPORT_EMAIL)">📋 Copier</button>
+          <a class="btn-primary" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Signalement de problème sur l'application")}">✉️ Ouvrir Mail</a>
+        </div>
+      </div>
+      <select id="bugType" class="field">
+        <option value="Bug technique">Bug technique</option>
+        <option value="Problème de connexion">Problème de connexion</option>
+        <option value="Suggestion d'amélioration">Suggestion d'amélioration</option>
+      </select>
+      <textarea id="bugDesc" class="field" rows="4" placeholder="Décrivez le problème rencontré…"></textarea>
+      <button class="btn-primary w-full" onclick="sendBugReport()">Envoyer le signalement</button>
+    `}
+  </div>`);
+  const box = document.getElementById("helpChatBox");
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function offlineHelpReply(q) {
+  const s = q.toLowerCase();
+  if (s.includes("clé") || s.includes("api") || s.includes("connect")) return "Allez dans Réglages → Connexion IA, choisissez Gemini, OpenAI ou OpenRouter, collez votre clé API et cliquez sur Tester la connexion.";
+  if (s.includes("express") || s.includes("guid")) return "Express transforme une simple idée en prompt complet. Guidé vous laisse choisir le rôle, le contexte, le ton, le format et les règles.";
+  if (s.includes("sauvegard")) return "Tout est enregistré automatiquement sur votre appareil. Vous pouvez aussi exporter un fichier .json dans Réglages → Mes données.";
+  if (s.includes("bug") || s.includes("probl")) return `Passez sur l'onglet « Signaler un bug » ci-dessus ou écrivez directement à ${SUPPORT_EMAIL}.`;
+  return `Je suis en mode FAQ hors-ligne (ajoutez une clé API dans Réglages pour discuter avec l'IA). Pour tout souci technique, contactez ${SUPPORT_EMAIL}.`;
+}
+
+async function sendHelp(preset) {
+  const inp = document.getElementById("helpInput");
+  const text = (preset || (inp ? inp.value : "")).trim();
+  if (!text || helpLoading) return;
+  helpMessages.push({ role: "user", text });
+  if (inp) inp.value = "";
+  if (!isAiReady()) {
+    helpMessages.push({ role: "bot", text: offlineHelpReply(text) });
+    renderHelpSheet();
+    return;
+  }
+  helpLoading = true; renderHelpSheet();
+  try {
+    const sys = `Tu es l'assistant d'aide de l'application Atelier de prompts. Réponds en français, de façon claire et concise. Pour tout bug technique, indique de contacter ${SUPPORT_EMAIL}.`;
+    const reply = await callAiDirect(sys, text);
+    helpMessages.push({ role: "bot", text: reply });
+  } catch {
+    helpMessages.push({ role: "bot", text: offlineHelpReply(text) });
+  } finally {
+    helpLoading = false; renderHelpSheet();
+  }
+}
+
+function sendBugReport() {
+  const type = document.getElementById("bugType").value;
+  const desc = document.getElementById("bugDesc").value.trim();
+  if (!desc) { showToast("Décrivez brièvement le bug."); return; }
+  const subject = encodeURIComponent(`[Atelier de prompts] ${type}`);
+  const body = encodeURIComponent(`Type : ${type}\n\nDescription :\n${desc}`);
+  location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+  showToast("Ouverture de votre messagerie…");
+}
+
+function openSheet(html) {
+  document.getElementById("sheetContent").innerHTML = `<div class="sheet-handle"></div>` + html;
+  document.getElementById("sheetBg").classList.add("open");
+}
+function closeSheet() { document.getElementById("sheetBg").classList.remove("open"); }
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Atelier de prompts",
+  "short_name": "Atelier",
+  "description": "Créez, améliorez et organisez des prompts parfaits pour toutes les IA, avec votre propre clé API.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
